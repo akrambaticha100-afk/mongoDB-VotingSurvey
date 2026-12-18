@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plateforme de Sondage</title>
+  <style>
+    :root {
+      --bg: #0b1318;
+      --card: #111c24;
+      --card-2: #0f1820;
+      --border: #213442;
+      --accent: #00ed64;
+      --accent-dark: #00684a;
+      --text: #e8f0f2;
+      --muted: #93a8b3;
+      --danger: #ff6b6b;
+      --warn: #f5b942;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1.5rem 1rem 3rem;
+    }
+    main { max-width: 960px; margin: 0 auto; }
+    .hidden { display: none !important; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.15rem;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    h2 { margin: 0 0 0.75rem 0; font-size: 1.1rem; }
+    h3 { margin: 0 0 0.5rem 0; font-size: 1rem; }
+    .row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+    .between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem; }
+    .field { margin-bottom: 0.85rem; }
+    .field label { display: block; font-weight: 600; margin-bottom: 0.3rem; font-size: 0.9rem; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+    input[type="radio"], input[type="checkbox"] { width: auto; accent-color: var(--accent); }
+    input:user-invalid { border-color: var(--danger); }
+    button {
+      background: var(--accent-dark);
+      color: #fff;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      padding: 0.48rem 0.95rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent); color: #001e2b; }
+    button.secondary {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+    button.secondary:hover { border-color: var(--text); color: var(--text); background: transparent; }
+    button.danger {
+      background: transparent;
+      border-color: #5c2626;
+      color: var(--danger);
+    }
+    button.danger:hover { background: var(--danger); color: #190909; }
+    button.sm { padding: 0.3rem 0.65rem; font-size: 0.82rem; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--accent-dark);
+      background: #0d2b22;
+      color: var(--accent);
+    }
+    .badge.closed { background: #2b1414; border-color: #6b2424; color: var(--danger); }
+    .badge.warn { background: #2b2310; border-color: #6b531c; color: var(--warn); }
+    .status { min-height: 1.35rem; margin-bottom: 0.85rem; font-size: 0.92rem; font-weight: 500; }
+    .status.ok { color: var(--accent); }
+    .status.err { color: var(--danger); }
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; flex-wrap: wrap; }
+    .tabs button.active { background: var(--accent); color: #001e2b; border-color: var(--accent); }
+    .survey-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 0.9rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      background: var(--card-2);
+    }
+    .survey-item.active { border-color: var(--accent); background: #0e241f; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+    .kpi { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem; }
+    .kpi .label { color: var(--muted); font-size: 0.82rem; }
+    .kpi .value { font-size: 1.5rem; font-weight: 700; color: var(--accent); margin-top: 0.2rem; }
+    fieldset {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin: 0 0 1rem 0;
+    }
+    legend { font-weight: 700; padding: 0 0.4rem; }
+    .option-row { margin-bottom: 0.7rem; }
+    .bar-track { width: 100%; height: 9px; background: #1b2c38; border-radius: 999px; overflow: hidden; margin-top: 0.25rem; }
+    .bar-fill { height: 100%; background: var(--accent); transition: width 0.25s ease; }
+    .stars { display: flex; gap: 0.4rem; margin: 0.5rem 0; }
+    .star-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    .star-btn.selected { border-color: var(--warn); color: var(--warn); background: #261f0e; }
+    .time-chart { display: flex; align-items: flex-end; gap: 0.5rem; height: 110px; padding-top: 0.75rem; overflow-x: auto; }
+    .time-col { flex: 1; min-width: 68px; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+    .time-bar { width: 100%; max-width: 38px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 4px; }
+    .time-label { font-size: 0.72rem; color: var(--muted); text-align: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .q-builder-item { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem; margin-bottom: 0.75rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- LOGIN -->
+    <section id="login-view" class="card" style="max-width: 420px; margin: 3rem auto;">
+      <h1 style="margin-bottom: 1rem;">Connexion</h1>
+      <div id="login-status" class="status" role="status" aria-live="polite"></div>
+      <form id="login-form">
+        <div class="field">
+          <label for="username">Identifiant</label>
+          <input id="username" type="text" required autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <input id="password" type="password" required autocomplete="current-password" />
+        </div>
+        <button type="submit" style="width: 100%;">Se connecter</button>
+      </form>
+    </section>
+
+    <!-- APP -->
+    <section id="app-view" class="hidden">
+      <header>
+        <div>
+          <h1>Plateforme de Sondage</h1>
+          <small id="user-subtitle" style="color: var(--muted);"></small>
+        </div>
+        <div class="row">
+          <span id="live-indicator" class="badge hidden">En direct</span>
+          <button type="button" class="secondary" id="logout-btn">Déconnexion</button>
+        </div>
+      </header>
+
+      <div id="app-status" class="status" role="status" aria-live="polite"></div>
+
+      <!-- ADMIN TABS -->
+      <nav id="admin-tabs" class="tabs hidden">
+        <button type="button" class="secondary active" data-tab="surveys">Sondages &amp; Résultats</button>
+        <button type="button" class="secondary" data-tab="voters">Comptes voteurs</button>
+        <button type="button" class="secondary" data-tab="logs">Journal d'activité</button>
+      </nav>
+
+      <!-- TAB 1: SURVEYS (SHARED LIST + ADMIN ANALYTICS / VOTER BALLOT) -->
+      <div id="tab-surveys">
+        <section class="card">
+          <div class="between" style="margin-bottom: 0.75rem;">
+            <h2 style="margin: 0;">Sondages</h2>
+            <button type="button" class="hidden" id="toggle-new-survey-btn">Nouveau sondage</button>
+          </div>
+
+          <!-- Search / Filter -->
+          <div class="row" style="margin-bottom: 0.85rem;">
+            <input id="search-input" type="search" placeholder="Rechercher un sondage..." style="flex: 2; min-width: 180px;" />
+            <select id="status-filter" style="flex: 1; min-width: 130px;">
+              <option value="ALL">Tous les statuts</option>
+              <option value="OPEN">Ouverts</option>
+              <option value="CLOSED">Clôturés</option>
+            </select>
+            <button type="button" class="secondary" id="search-btn">Rechercher</button>
+          </div>
+
+          <!-- ADMIN NEW SURVEY BUILDER (hidden until clicked) -->
+          <div id="new-survey-panel" class="card hidden" style="background: var(--card-2); margin-bottom: 1rem;">
+            <h3>Créer un sondage</h3>
+            <form id="new-survey-form">
+              <div class="field">
+                <label for="ns-title">Titre</label>
+                <input id="ns-title" type="text" required minlength="3" />
+              </div>
+              <div class="field">
+                <label for="ns-desc">Description</label>
+                <input id="ns-desc" type="text" />
+              </div>
+              <div id="q-builder-list"></div>
+              <div class="row" style="margin-top: 0.5rem;">
+                <button type="button" class="secondary sm" id="add-q-btn">+ Ajouter une question</button>
+                <button type="submit">Enregistrer le sondage</button>
+              </div>
+            </form>
+          </div>
+
+          <div id="surveys-list"></div>
+          <div class="between" style="margin-top: 0.6rem;">
+            <small id="page-info" style="color: var(--muted);"></small>
+            <div class="row">
+              <button type="button" class="secondary sm" id="prev-page-btn">Précédent</button>
+              <button type="button" class="secondary sm" id="next-page-btn">Suivant</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SELECTED SURVEY DETAIL -->
+        <section id="detail-section" class="card hidden"></section>
+      </div>
+
+      <!-- TAB 2: VOTERS (ADMIN ONLY) -->
+      <div id="tab-voters" class="hidden">
+        <section class="card">
+          <div class="between" style="margin-bottom: 0.75rem;">
+            <h2 style="margin: 0;">Comptes voteurs</h2>
+            <button type="button" id="toggle-create-voter-btn">Créer un compte</button>
+          </div>
+
+          <div id="create-voter-panel" class="card hidden" style="background: var(--card-2);">
+            <form id="create-voter-form" class="row" style="align-items: flex-end;">
+              <div class="field" style="margin: 0; flex: 1; min-width: 150px;">
+                <label for="new-voter-user">Identifiant</label>
+                <input id="new-voter-user" type="text" required minlength="3" />
+              </div>
+              <div class="field" style="margin: 0; flex: 1; min-width: 150px;">
+                <label for="new-voter-pass">Mot de passe</label>
+                <input id="new-voter-pass" type="text" required minlength="4" />
+              </div>
+              <button type="submit">Valider</button>
+            </form>
+          </div>
+
+          <p id="voters-context" style="color: var(--muted); font-size: 0.85rem; margin-top: 0;"></p>
+          <table>
+            <thead>
+              <tr>
+                <th>Identifiant</th>
+                <th>Participation (anonyme)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="voters-tbody"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- TAB 3: AUDIT LOGS (ADMIN ONLY) -->
+      <div id="tab-logs" class="hidden">
+        <section class="card">
+          <div class="between" style="margin-bottom: 0.75rem;">
+            <h2 style="margin: 0;">Journal d'activité</h2>
+            <button type="button" class="secondary sm" id="refresh-logs-btn">Actualiser</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Action</th>
+                <th>Utilisateur</th>
+                <th>Détails</th>
+              </tr>
+            </thead>
+            <tbody id="logs-tbody"></tbody>
+          </table>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      user: null,
+      surveys: [],
+      page: 1,
+      totalPages: 1,
+      selectedSurveyId: null,
+      eventSource: null
+    };
+
+    const loginView = document.getElementById("login-view");
+    const appView = document.getElementById("app-view");
+    const loginStatus = document.getElementById("login-status");
+    const appStatus = document.getElementById("app-status");
+    const userSubtitle = document.getElementById("user-subtitle");
+    const liveIndicator = document.getElementById("live-indicator");
+    const adminTabs = document.getElementById("admin-tabs");
+    const toggleNewSurveyBtn = document.getElementById("toggle-new-survey-btn");
+    const newSurveyPanel = document.getElementById("new-survey-panel");
+    const qBuilderList = document.getElementById("q-builder-list");
+    const surveysList = document.getElementById("surveys-list");
+    const detailSection = document.getElementById("detail-section");
+    const searchInput = document.getElementById("search-input");
+    const statusFilter = document.getElementById("status-filter");
+    const pageInfo = document.getElementById("page-info");
+    const prevPageBtn = document.getElementById("prev-page-btn");
+    const nextPageBtn = document.getElementById("next-page-btn");
+
+    function setStatus(el, msg, isError = false) {
+      el.textContent = msg;
+      el.className = "status " + (isError ? "err" : "ok");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+    }
+
+    // ---------------- AUTH ----------------
+    async function checkSession() {
+      const res = await fetch("/api/me");
+      if (!res.ok) {
+        disconnectSSE();
+        loginView.classList.remove("hidden");
+        appView.classList.add("hidden");
+        return;
+      }
+      state.user = await res.json();
+      await enterApp();
+    }
+
+    async function enterApp() {
+      loginView.classList.add("hidden");
+      appView.classList.remove("hidden");
+      setStatus(appStatus, "");
+      userSubtitle.textContent = `Connecté : ${state.user.username}`;
+
+      const isAdmin = state.user.role === "admin";
+      adminTabs.classList.toggle("hidden", !isAdmin);
+      toggleNewSurveyBtn.classList.toggle("hidden", !isAdmin);
+      liveIndicator.classList.toggle("hidden", !isAdmin);
+      newSurveyPanel.classList.add("hidden");
+      switchTab("surveys");
+
+      if (isAdmin) connectSSE();
+      await loadSurveys();
+    }
+
+    function connectSSE() {
+      disconnectSSE();
+      const es = new EventSource("/api/events");
+      es.addEventListener("update", async (ev) => {
+        const data = JSON.parse(ev.data || "{}");
+        if (state.selectedSurveyId && (!data.surveyId || data.surveyId === state.selectedSurveyId)) {
+          await loadSelectedSurvey();
+        }
+        await loadSurveys(false);
+      });
+      state.eventSource = es;
+    }
+
+    function disconnectSSE() {
+      if (state.eventSource) {
+        state.eventSource.close();
+        state.eventSource = null;
+      }
+    }
+
+    // ---------------- TABS ----------------
+    function switchTab(name) {
+      document.getElementById("tab-surveys").classList.toggle("hidden", name !== "surveys");
+      document.getElementById("tab-voters").classList.toggle("hidden", name !== "voters");
+      document.getElementById("tab-logs").classList.toggle("hidden", name !== "logs");
+      adminTabs.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      if (name === "voters") loadVoters();
+      if (name === "logs") loadLogs();
+    }
+
+    adminTabs.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // ---------------- SURVEYS LIST + SEARCH + PAGINATION ----------------
+    async function loadSurveys(autoSelect = true) {
+      const params = new URLSearchParams({
+        q: searchInput.value.trim(),
+        status: statusFilter.value,
+        page: String(state.page),
+        limit: "5"
+      });
+      const res = await fetch(`/api/surveys?${params}`);
+      const data = await res.json();
+      if (!res.ok) return setStatus(appStatus, data.error || "Erreur.", true);
+
+      state.surveys = data.surveys;
+      state.page = data.page;
+      state.totalPages = data.totalPages;
+      pageInfo.textContent = `Page ${data.page} / ${data.totalPages} (${data.total} sondage(s))`;
+      prevPageBtn.disabled = data.page <= 1;
+      nextPageBtn.disabled = data.page >= data.totalPages;
+
+      surveysList.replaceChildren();
+      if (data.surveys.length === 0) {
+        surveysList.innerHTML = `<p style="color:var(--muted);margin:0;">Aucun sondage trouvé.</p>`;
+        detailSection.classList.add("hidden");
+        return;
+      }
+
+      if (autoSelect && (!state.selectedSurveyId || !data.surveys.some(s => s._id === state.selectedSurveyId))) {
+        state.selectedSurveyId = data.surveys[0]._id;
+      }
+
+      for (const s of data.surveys) {
+        const div = document.createElement("div");
+        div.className = "survey-item" + (s._id === state.selectedSurveyId ? " active" : "");
+        div.innerHTML = `
+          <div>
+            <strong>${escapeHtml(s.title)}</strong>
+            <div style="color:var(--muted);font-size:0.82rem;">${s.questions.length} question(s)</div>
+          </div>
+          <span class="badge ${s.status === "CLOSED" ? "closed" : ""}">${s.status === "OPEN" ? "Ouvert" : "Clôturé"}</span>
+        `;
+        div.addEventListener("click", async () => {
+          state.selectedSurveyId = s._id;
+          await loadSurveys(false);
+          await loadSelectedSurvey();
+        });
+        surveysList.appendChild(div);
+      }
+
+      if (autoSelect && state.selectedSurveyId) {
+        await loadSelectedSurvey();
+      }
+    }
+
+    // ---------------- SELECTED SURVEY DETAIL ----------------
+    async function loadSelectedSurvey() {
+      if (!state.selectedSurveyId) return;
+      detailSection.classList.remove("hidden");
+      if (state.user.role === "admin") {
+        await renderAdminAnalytics(state.selectedSurveyId);
+      } else {
+        await renderVoterBallot(state.selectedSurveyId);
+      }
+    }
+
+    // ---------------- ADMIN ANALYTICS VIEW ----------------
+    async function renderAdminAnalytics(surveyId) {
+      const res = await fetch(`/api/surveys/${surveyId}/analytics`);
+      const data = await res.json();
+      if (!res.ok) return setStatus(appStatus, data.error || "Erreur.", true);
+
+      const isClosed = data.status === "CLOSED";
+      const nextStatus = isClosed ? "OPEN" : "CLOSED";
+
+      detailSection.innerHTML = `
+        <div class="between" style="margin-bottom:1rem;">
+          <div>
+            <h2 style="margin:0;">${escapeHtml(data.title)}</h2>
+            <span class="badge ${isClosed ? "closed" : ""}" style="margin-top:0.35rem;">${isClosed ? "Clôturé" : "Ouvert"}</span>
+          </div>
+          <div class="row">
+            <button type="button" class="secondary sm" id="toggle-status-btn">${isClosed ? "Rouvrir" : "Clôturer"}</button>
+            <button type="button" class="secondary sm" id="export-csv-btn">Exporter CSV</button>
+            <button type="button" class="secondary sm" id="export-json-btn">Exporter JSON</button>
+            <button type="button" class="danger sm" id="delete-survey-btn">Supprimer</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><div class="label">Total des votes</div><div class="value">${data.totalVotes}</div></div>
+          <div class="kpi"><div class="label">Participants</div><div class="value">${data.uniqueVoters} / ${data.totalRegisteredVoters}</div></div>
+          <div class="kpi"><div class="label">Taux de participation</div><div class="value">${data.participationRate}%</div></div>
+        </div>
+
+        <div id="analytics-questions"></div>
+
+        <div class="card" style="background:var(--card-2);margin-top:1rem;margin-bottom:0;">
+          <h3>Activité dans le temps</h3>
+          <div id="time-chart" class="time-chart"></div>
+        </div>
+      `;
+
+      document.getElementById("toggle-status-btn").addEventListener("click", async () => {
+        await fetch(`/api/surveys/${surveyId}/status`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: nextStatus })
+        });
+        await loadSurveys(false);
+        await renderAdminAnalytics(surveyId);
+      });
+
+      document.getElementById("export-csv-btn").addEventListener("click", () => {
+        window.location.href = `/api/surveys/${surveyId}/export?format=csv`;
+      });
+      document.getElementById("export-json-btn").addEventListener("click", () => {
+        window.location.href = `/api/surveys/${surveyId}/export?format=json`;
+      });
+
+      document.getElementById("delete-survey-btn").addEventListener("click", async () => {
+        if (!confirm("Supprimer ce sondage et tous ses votes ?")) return;
+        await fetch(`/api/surveys/${surveyId}`, { method: "DELETE" });
+        state.selectedSurveyId = null;
+        setStatus(appStatus, "Sondage supprimé.");
+        await loadSurveys(true);
+      });
+
+      const qContainer = document.getElementById("analytics-questions");
+      for (const q of data.questions) {
+        const fs = document.createElement("fieldset");
+        const typeLabel = q.type === "single" ? "Choix unique" : q.type === "multiple" ? "Choix multiple" : "Note 1-5";
+        fs.innerHTML = `<legend>${escapeHtml(q.questionId.toUpperCase())} : ${escapeHtml(q.text)} (${typeLabel})</legend>`;
+
+        if (q.type === "rating") {
+          const maxC = Math.max(1, ...q.distribution.map(d => d.count));
+          let html = `<p style="color:var(--muted);margin:0 0 0.75rem 0;font-size:0.88rem;">
+            Moyenne : <strong style="color:var(--warn);">${q.stats.avg} / 5</strong> · Min : ${q.stats.min} · Max : ${q.stats.max} · ${q.stats.count} note(s)
+          </p>`;
+          for (const d of q.distribution.slice().reverse()) {
+            const pct = Math.round((d.count / maxC) * 100);
+            html += `
+              <div class="option-row">
+                <div class="between"><span>${d.star} étoile(s)</span><strong>${d.count}</strong></div>
+                <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--warn);"></div></div>
+              </div>`;
+          }
+          fs.innerHTML += html;
+        } else {
+          let metaHtml = `<p style="color:var(--muted);margin:0 0 0.75rem 0;font-size:0.86rem;">
+            Réponses : ${q.totalResponses}${q.winner ? ` · En tête : <strong style="color:var(--accent);">${escapeHtml(q.winner)}</strong>` : ""}
+          </p>`;
+          fs.innerHTML += metaHtml;
+
+          for (const opt of q.options) {
+            const row = document.createElement("div");
+            row.className = "option-row";
+            row.innerHTML = `
+              <div class="between">
+                <span>${escapeHtml(opt.label)}</span>
+                <div class="row">
+                  <strong>${opt.votes} (${opt.percentage}%)</strong>
+                  <button type="button" class="danger sm" title="Retirer l'option">×</button>
+                </div>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${opt.percentage}%;"></div></div>
+            `;
+            row.querySelector("button").addEventListener("click", async () => {
+              await fetch(`/api/surveys/${surveyId}/options`, {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ questionId: q.questionId, optionId: opt.optionId })
+              });
+              await renderAdminAnalytics(surveyId);
+            });
+            fs.appendChild(row);
+          }
+
+          const addRow = document.createElement("div");
+          addRow.className = "row";
+          addRow.style.marginTop = "0.6rem";
+          addRow.innerHTML = `
+            <input type="text" placeholder="Nouvelle option..." style="flex:1;min-width:160px;" />
+            <button type="button" class="secondary sm">+ Ajouter option</button>
+          `;
+          const inp = addRow.querySelector("input");
+          addRow.querySelector("button").addEventListener("click", async () => {
+            if (!inp.value.trim()) return;
+            await fetch(`/api/surveys/${surveyId}/options`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ questionId: q.questionId, label: inp.value.trim() })
+            });
+            await renderAdminAnalytics(surveyId);
+          });
+          fs.appendChild(addRow);
+        }
+
+        qContainer.appendChild(fs);
+      }
+
+      // Time series chart
+      const tc = document.getElementById("time-chart");
+      if (data.votesOverTime.length === 0) {
+        tc.innerHTML = `<span style="color:var(--muted);font-size:0.85rem;">Aucun vote enregistré.</span>`;
+      } else {
+        const maxV = Math.max(1, ...data.votesOverTime.map(b => b.votes));
+        for (const b of data.votesOverTime) {
+          const h = Math.max(8, Math.round((b.votes / maxV) * 75));
+          const col = document.createElement("div");
+          col.className = "time-col";
+          col.innerHTML = `
+            <small style="font-weight:700;">${b.votes}</small>
+            <div class="time-bar" style="height:${h}px;"></div>
+            <div class="time-label">${escapeHtml(b.bucket.slice(5))}</div>
+          `;
+          tc.appendChild(col);
+        }
+      }
+    }
+
+    // ---------------- VOTER BALLOT VIEW (NO RESULTS SHOWN) ----------------
+    async function renderVoterBallot(surveyId) {
+      const res = await fetch(`/api/surveys/${surveyId}`);
+      const data = await res.json();
+      if (!res.ok) return setStatus(appStatus, data.error || "Erreur.", true);
+
+      const s = data.survey;
+      const isClosed = s.status === "CLOSED";
+
+      detailSection.innerHTML = `
+        <div class="between" style="margin-bottom:1rem;">
+          <div>
+            <h2 style="margin:0;">${escapeHtml(s.title)}</h2>
+            ${s.description ? `<p style="color:var(--muted);margin:0.25rem 0 0 0;font-size:0.88rem;">${escapeHtml(s.description)}</p>` : ""}
+          </div>
+          <span class="badge ${isClosed ? "closed" : ""}">${isClosed ? "Clôturé" : "Ouvert"}</span>
+        </div>
+        <div id="voter-questions"></div>
+      `;
+
+      const qBox = document.getElementById("voter-questions");
+      for (const q of s.questions) {
+        const existing = data.myVotes[q.questionId];
+        const fs = document.createElement("fieldset");
+        fs.innerHTML = `<legend>${escapeHtml(q.questionId.toUpperCase())} : ${escapeHtml(q.text)}</legend>`;
+
+        if (q.type === "single") {
+          for (const opt of q.options) {
+            const checked = existing && existing.optionId === opt.optionId ? "checked" : "";
+            const lbl = document.createElement("label");
+            lbl.className = "row";
+            lbl.style.marginBottom = "0.45rem";
+            lbl.style.cursor = isClosed ? "default" : "pointer";
+            lbl.innerHTML = `<input type="radio" name="q_${q.questionId}" value="${opt.optionId}" ${checked} ${isClosed ? "disabled" : ""} /> <span>${escapeHtml(opt.label)}</span>`;
+            fs.appendChild(lbl);
+          }
+        } else if (q.type === "multiple") {
+          const chosenSet = new Set(existing && existing.optionIds ? existing.optionIds : []);
+          for (const opt of q.options) {
+            const checked = chosenSet.has(opt.optionId) ? "checked" : "";
+            const lbl = document.createElement("label");
+            lbl.className = "row";
+            lbl.style.marginBottom = "0.45rem";
+            lbl.style.cursor = isClosed ? "default" : "pointer";
+            lbl.innerHTML = `<input type="checkbox" name="q_${q.questionId}" value="${opt.optionId}" ${checked} ${isClosed ? "disabled" : ""} /> <span>${escapeHtml(opt.label)}</span>`;
+            fs.appendChild(lbl);
+          }
+        } else if (q.type === "rating") {
+          let currentRating = existing ? existing.rating : 0;
+          const starsDiv = document.createElement("div");
+          starsDiv.className = "stars";
+          starsDiv.dataset.rating = String(currentRating);
+          for (let st = 1; st <= 5; st++) {
+            const sb = document.createElement("button");
+            sb.type = "button";
+            sb.className = "star-btn" + (st <= currentRating ? " selected" : "");
+            sb.textContent = `${st} ★`;
+            sb.disabled = isClosed;
+            sb.addEventListener("click", () => {
+              starsDiv.dataset.rating = String(st);
+              starsDiv.querySelectorAll("button").forEach((b, idx) => {
+                b.classList.toggle("selected", idx < st);
+              });
+            });
+            starsDiv.appendChild(sb);
+          }
+          fs.appendChild(starsDiv);
+        }
+
+        if (!isClosed) {
+          const actions = document.createElement("div");
+          actions.className = "row";
+          actions.style.marginTop = "0.75rem";
+
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.textContent = existing ? "Modifier mon vote" : "Voter";
+          saveBtn.addEventListener("click", async () => {
+            const payload = { surveyId: s._id, questionId: q.questionId };
+            if (q.type === "single") {
+              const sel = fs.querySelector(`input[name="q_${q.questionId}"]:checked`);
+              if (!sel) return setStatus(appStatus, "Veuillez choisir une option.", true);
+              payload.optionId = sel.value;
+            } else if (q.type === "multiple") {
+              const sels = [...fs.querySelectorAll(`input[name="q_${q.questionId}"]:checked`)].map(i => i.value);
+              if (sels.length === 0) return setStatus(appStatus, "Veuillez sélectionner au moins une option.", true);
+              payload.optionIds = sels;
+            } else if (q.type === "rating") {
+              const r = parseInt(fs.querySelector(".stars").dataset.rating || "0", 10);
+              if (r < 1 || r > 5) return setStatus(appStatus, "Veuillez choisir une note entre 1 et 5.", true);
+              payload.rating = r;
+            }
+
+            const method = existing ? "PUT" : "POST";
+            const r = await fetch("/api/vote", {
+              method,
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload)
+            });
+            const d = await r.json();
+            if (!r.ok) return setStatus(appStatus, d.error || "Erreur.", true);
+            setStatus(appStatus, d.message, false);
+            await renderVoterBallot(surveyId);
+          });
+          actions.appendChild(saveBtn);
+
+          if (existing) {
+            const cancelBtn = document.createElement("button");
+            cancelBtn.type = "button";
+            cancelBtn.className = "danger sm";
+            cancelBtn.textContent = "Annuler mon vote";
+            cancelBtn.addEventListener("click", async () => {
+              const r = await fetch("/api/vote", {
+                method: "DELETE",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ surveyId: s._id, questionId: q.questionId })
+              });
+              const d = await r.json();
+              if (!r.ok) return setStatus(appStatus, d.error || "Erreur.", true);
+              setStatus(appStatus, d.message, false);
+              await renderVoterBallot(surveyId);
+            });
+            actions.appendChild(cancelBtn);
+          }
+
+          fs.appendChild(actions);
+        }
+
+        qBox.appendChild(fs);
+      }
+    }
+
+    // ---------------- ADMIN SURVEY BUILDER ----------------
+    function addQuestionBuilderRow() {
+      const div = document.createElement("div");
+      div.className = "q-builder-item";
+      div.innerHTML = `
+        <div class="row" style="margin-bottom:0.5rem;">
+          <input type="text" class="qb-text" placeholder="Texte de la question" required style="flex:2;min-width:180px;" />
+          <select class="qb-type" style="flex:1;min-width:130px;">
+            <option value="single">Choix unique</option>
+            <option value="multiple">Choix multiple</option>
+            <option value="rating">Note 1 à 5</option>
+          </select>
+          <button type="button" class="danger sm qb-rm">×</button>
+        </div>
+        <input type="text" class="qb-opts" placeholder="Options séparées par des virgules (ex: Oui, Non, Peut-être)" />
+      `;
+      const typeSel = div.querySelector(".qb-type");
+      const optsInp = div.querySelector(".qb-opts");
+      typeSel.addEventListener("change", () => {
+        optsInp.classList.toggle("hidden", typeSel.value === "rating");
+      });
+      div.querySelector(".qb-rm").addEventListener("click", () => div.remove());
+      qBuilderList.appendChild(div);
+    }
+
+    toggleNewSurveyBtn.addEventListener("click", () => {
+      newSurveyPanel.classList.toggle("hidden");
+      if (!newSurveyPanel.classList.contains("hidden") && qBuilderList.children.length === 0) {
+        addQuestionBuilderRow();
+      }
+    });
+
+    document.getElementById("add-q-btn").addEventListener("click", addQuestionBuilderRow);
+
+    document.getElementById("new-survey-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("ns-title").value;
+      const description = document.getElementById("ns-desc").value;
+      const questions = [...qBuilderList.querySelectorAll(".q-builder-item")].map(el => ({
+        text: el.querySelector(".qb-text").value,
+        type: el.querySelector(".qb-type").value,
+        options: el.querySelector(".qb-opts").value.split(",").map(s => s.trim()).filter(Boolean)
+      }));
+
+      const res = await fetch("/api/surveys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description, questions })
+      });
+      const data = await res.json();
+      if (!res.ok) return setStatus(appStatus, data.error || "Erreur.", true);
+
+      e.target.reset();
+      qBuilderList.replaceChildren();
+      newSurveyPanel.classList.add("hidden");
+      state.selectedSurveyId = data.survey._id;
+      setStatus(appStatus, data.message, false);
+      await loadSurveys(false);
+      await loadSelectedSurvey();
+    });
+
+    // ---------------- ADMIN VOTERS TAB ----------------
+    async function loadVoters() {
+      const sid = state.selectedSurveyId || 1;
+      document.getElementById("voters-context").textContent = `Statut de participation pour le sondage #${sid} (les choix restent anonymes) :`;
+      const res = await fetch(`/api/voters?surveyId=${sid}`);
+      const data = await res.json();
+      if (!res.ok) return;
+
+      const tbody = document.getElementById("voters-tbody");
+      tbody.replaceChildren();
+      for (const v of data.voters) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(v.username)}</strong></td>
+          <td><span class="badge ${v.hasVoted ? "" : "warn"}">${v.hasVoted ? "A voté" : "En attente"}</span></td>
+          <td><button type="button" class="danger sm">Supprimer</button></td>
+        `;
+        tr.querySelector("button").addEventListener("click", async () => {
+          if (!confirm(`Supprimer le compte "${v.username}" ?`)) return;
+          const r = await fetch(`/api/voters/${encodeURIComponent(v.username)}`, { method: "DELETE" });
+          const d = await r.json();
+          if (!r.ok) return setStatus(appStatus, d.error || "Erreur.", true);
+          setStatus(appStatus, d.message, false);
+          await loadVoters();
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById("toggle-create-voter-btn").addEventListener("click", () => {
+      document.getElementById("create-voter-panel").classList.toggle("hidden");
+    });
+
+    document.getElementById("create-voter-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const username = document.getElementById("new-voter-user").value;
+      const password = document.getElementById("new-voter-pass").value;
+      const res = await fetch("/api/voters", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return setStatus(appStatus, data.error || "Erreur.", true);
+      e.target.reset();
+      document.getElementById("create-voter-panel").classList.add("hidden");
+      setStatus(appStatus, data.message, false);
+      await loadVoters();
+    });
+
+    // ---------------- ADMIN AUDIT LOGS TAB ----------------
+    async function loadLogs() {
+      const res = await fetch("/api/audit-logs");
+      const data = await res.json();
+      if (!res.ok) return;
+      const tbody = document.getElementById("logs-tbody");
+      tbody.replaceChildren();
+      for (const l of data.logs) {
+        const tr = document.createElement("tr");
+        const dt = new Date(l.createdAt).toLocaleString("fr-FR");
+        tr.innerHTML = `
+          <td>${escapeHtml(dt)}</td>
+          <td><span class="badge">${escapeHtml(l.action)}</span></td>
+          <td>${escapeHtml(l.actor)}</td>
+          <td>${escapeHtml(l.details)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById("refresh-logs-btn").addEventListener("click", loadLogs);
+
+    // ---------------- SEARCH / PAGINATION / LOGIN / LOGOUT ----------------
+    document.getElementById("search-btn").addEventListener("click", () => { state.page = 1; loadSurveys(true); });
+    statusFilter.addEventListener("change", () => { state.page = 1; loadSurveys(true); });
+    prevPageBtn.addEventListener("click", () => { if (state.page > 1) { state.page--; loadSurveys(true); } });
+    nextPageBtn.addEventListener("click", () => { if (state.page < state.totalPages) { state.page++; loadSurveys(true); } });
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setStatus(loginStatus, "");
+      const username = document.getElementById("username").value;
+      const password = document.getElementById("password").value;
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) return setStatus(loginStatus, data.error || "Erreur de connexion.", true);
+      e.target.reset();
+      state.user = data;
+      await enterApp();
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await fetch("/api/logout", { method: "POST" });
+      disconnectSSE();
+      state.user = null;
+      state.selectedSurveyId = null;
+      loginView.classList.remove("hidden");
+      appView.classList.add("hidden");
+      setStatus(loginStatus, "Déconnecté.");
+    });
+
+    checkSession();
+  </script>
+</body>
+</html>

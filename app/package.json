@@ -1,0 +1,12 @@
+{
+  "name": "mongodb-voting-survey-v2",
+  "version": "2.0.0",
+  "description": "Advanced MongoDB Voting & Survey Platform (All 10 NoSQL Upgrades)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "mongodb": "^6.12.0"
+  }
+}
